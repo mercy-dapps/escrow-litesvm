@@ -89,6 +89,7 @@ mod tests {
     fn escrow_setup(
         program: &mut LiteSVM,
         payer: &Keypair,
+        taker: &Keypair
     ) -> (
         Pubkey,
         Pubkey,
@@ -111,9 +112,9 @@ mod tests {
             .unwrap();
         msg!("Mint A: {}\n", mint_a);
 
-        let mint_b = CreateMint::new(program, payer)
+        let mint_b = CreateMint::new(program, taker)
             .decimals(6)
-            .authority(&maker)
+            .authority(&taker.pubkey())
             .send()
             .unwrap();
         msg!("Mint B: {}\n", mint_b);
@@ -201,10 +202,10 @@ mod tests {
     }
 
     #[test]
-    // #[ignore]
+    #[ignore]
     fn test_refund_updated() {
         // Setup the test environment by initializing LiteSVM and creating a payer keypair
-        let (mut program, payer, _taker) = setup();
+        let (mut program, payer, taker) = setup();
         let (
             mint_a,
             _mint_b,
@@ -215,7 +216,7 @@ mod tests {
             _associated_token_program,
             token_program,
             system_program,
-        ) = escrow_setup(&mut program, &payer);
+        ) = escrow_setup(&mut program, &payer, &taker);
 
         // Get the maker's public key from the payer keypair
         let maker = payer.pubkey();
@@ -266,7 +267,7 @@ mod tests {
             associated_token_program,
             token_program,
             system_program,
-        ) = escrow_setup(&mut program, &payer);
+        ) = escrow_setup(&mut program, &payer, &taker);
 
         // Get the maker's public key from the payer keypair
         let maker = payer.pubkey();
@@ -287,14 +288,14 @@ mod tests {
             .unwrap();
         msg!("Taker ATA A: {}\n", taker_ata_b);
 
-        MintTo::new(&mut program, &payer, &mint_b, &taker_ata_b, 1000000000)
+        MintTo::new(&mut program, &taker, &mint_b, &taker_ata_b, 1000000000)
             .send()
             .unwrap();
 
         // Create the "Make" instruction to deposit tokens into the escrow
         let take_ix = Instruction {
             program_id: PROGRAM_ID,
-            accounts: crate::accounts::Take {
+            accounts: crate::accounts::Take {   
                 taker: taker.pubkey(),
                 maker,
                 mint_a,
@@ -342,7 +343,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore]
+    // #[ignore]
     fn test_take_delay_updated() {
         // Setup the test environment by initializing LiteSVM and creating a payer keypair
         let (mut program, payer, taker) = setup();
@@ -356,7 +357,7 @@ mod tests {
             associated_token_program,
             token_program,
             system_program,
-        ) = escrow_setup(&mut program, &payer);
+        ) = escrow_setup(&mut program, &payer, &taker);
 
         // Get the maker's public key from the payer keypair
         let maker = payer.pubkey();
@@ -377,7 +378,7 @@ mod tests {
             .unwrap();
         msg!("Taker ATA A: {}\n", taker_ata_b);
 
-        MintTo::new(&mut program, &payer, &mint_b, &taker_ata_b, 1000000000)
+        MintTo::new(&mut program, &taker, &mint_b, &taker_ata_b, 1000000000)
             .send()
             .unwrap();
 
